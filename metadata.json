@@ -1,0 +1,6 @@
+{
+  "name": "Single Line Drawing",
+  "description": "Trace neon geometric shapes with a single continuous line. Clean aesthetics, 200+ puzzles, smooth physics, and dynamic glow particle effects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
