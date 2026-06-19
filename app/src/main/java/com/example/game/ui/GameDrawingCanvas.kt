@@ -8,16 +8,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import com.example.game.models.Edge
 import com.example.game.models.Level
 import com.example.game.theme.GameTheme
 import kotlinx.coroutines.isActive
 import kotlin.math.sqrt
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun GameDrawingCanvas(
@@ -64,11 +69,52 @@ fun GameDrawingCanvas(
         label = "pulseAlpha"
     )
 
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+
     // Periodic updater loop for particles
     LaunchedEffect(Unit) {
         while (isActive) {
             particleEngine.update()
             withFrameMillis { } // frame tick sync
+        }
+    }
+
+    // Periodic spark spawning along the active line and visited lines
+    LaunchedEffect(isDrawing, visitedEdges.size, currentNodeIdx, fingerPos, theme) {
+        if (isDrawing) {
+            var lastSparkTime = 0L
+            while (isActive) {
+                val now = System.currentTimeMillis()
+                if (now - lastSparkTime > 60L) {
+                    lastSparkTime = now
+                    val sizeX = canvasSize.width.toFloat()
+                    val sizeY = canvasSize.height.toFloat()
+                    if (sizeX > 0f && sizeY > 0f) {
+                        val minDim = minOf(sizeX, sizeY)
+                        val padX = (sizeX - minDim) / 2f
+                        val padY = (sizeY - minDim) / 2f
+
+                        // 1. Sparkles along visited/drawn edges
+                        for (edge in visitedEdges) {
+                            val uP = level.points[edge.u]
+                            val vP = level.points[edge.v]
+                            val start = Offset(padX + uP.x * minDim, padY + uP.y * minDim)
+                            val end = Offset(padX + vP.x * minDim, padY + vP.y * minDim)
+                            particleEngine.spawnSparkLine(start, end, theme.particleColors, density = 1)
+                        }
+
+                        // 2. Sparkles along the current active tracing line to user's finger
+                        val currId = currentNodeIdx
+                        val currentTouch = fingerPos
+                        if (currId != null && currentTouch != null) {
+                            val pNode = level.points[currId]
+                            val nodePos = Offset(padX + pNode.x * minDim, padY + pNode.y * minDim)
+                            particleEngine.spawnSparkLine(nodePos, currentTouch, theme.particleColors, density = 2)
+                        }
+                    }
+                }
+                withFrameMillis { }
+            }
         }
     }
 
@@ -88,6 +134,7 @@ fun GameDrawingCanvas(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
+                .onSizeChanged { canvasSize = it }
                 .pointerInput(level.id, isComplete) {
                     if (isComplete) return@pointerInput
                     awaitPointerEventScope {
@@ -367,56 +414,27 @@ fun GameDrawingCanvas(
                 }
             }
 
-            // 5. Draw Vertices (Aesthetic circular gems)
-            for (i in level.points.indices) {
-                val p = level.points[i]
-                val pos = Offset(padX + p.x * minDim, padY + p.y * minDim)
 
-                val isCurrent = (i == currentNodeIdx)
-                val isVisited = visitedEdges.any { it.u == i || it.v == i }
-
-                val outerColor = when {
-                    isCurrent -> theme.secondaryColor
-                    isVisited -> theme.primaryColor
-                    else -> theme.primaryColor.copy(alpha = 0.3f)
-                }
-
-                val innerColor = when {
-                    isCurrent -> Color.White
-                    isVisited -> theme.primaryColor.copy(alpha = 0.9f)
-                    else -> theme.backgroundColor
-                }
-
-                // Node Base shadow halo
-                drawCircle(
-                    color = outerColor.copy(alpha = if (isCurrent) pulseAlpha * 0.3f else 0.1f),
-                    radius = if (isCurrent) activeNodeRadiusPx * 1.5f else nodeRadiusPx * 1.6f,
-                    center = pos
-                )
-
-                // Node Ring Outlines
-                drawCircle(
-                    color = outerColor,
-                    radius = if (isCurrent) activeNodeRadiusPx else nodeRadiusPx,
-                    center = pos,
-                    style = Stroke(width = 2.5f * density)
-                )
-
-                // Node Core fill
-                drawCircle(
-                    color = innerColor,
-                    radius = if (isCurrent) activeNodeRadiusPx * 0.45f else nodeRadiusPx * 0.45f,
-                    center = pos
-                )
-            }
 
             // 6. Draw Active Particle Embers
             for (p in particleEngine.particles) {
-                drawCircle(
-                    color = p.color.copy(alpha = p.alpha),
-                    radius = p.currentRadius,
-                    center = p.position
-                )
+                if (p.isStar) {
+                    val starPath = Path().apply {
+                        moveTo(p.position.x, p.position.y - p.currentRadius)
+                        quadraticTo(p.position.x, p.position.y, p.position.x + p.currentRadius, p.position.y)
+                        quadraticTo(p.position.x, p.position.y, p.position.x, p.position.y + p.currentRadius)
+                        quadraticTo(p.position.x, p.position.y, p.position.x - p.currentRadius, p.position.y)
+                        quadraticTo(p.position.x, p.position.y, p.position.x, p.position.y - p.currentRadius)
+                        close()
+                    }
+                    drawPath(starPath, color = p.color.copy(alpha = p.alpha))
+                } else {
+                    drawCircle(
+                        color = p.color.copy(alpha = p.alpha),
+                        radius = p.currentRadius,
+                        center = p.position
+                    )
+                }
             }
         }
     }

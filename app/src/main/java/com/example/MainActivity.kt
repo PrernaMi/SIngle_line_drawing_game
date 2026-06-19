@@ -13,9 +13,11 @@ import androidx.compose.ui.Modifier
 import com.example.game.state.GameViewModel
 import com.example.game.ui.HomeScreen
 import com.example.game.ui.GamePlayScreen
+import com.example.game.ui.SplashScreen
 import com.example.ui.theme.MyApplicationTheme
 
 enum class Screen {
+    Splash,
     MainMenu,
     Gameplay
 }
@@ -28,7 +30,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
-                var currentScreen by remember { mutableStateOf(Screen.MainMenu) }
+                var currentScreen by remember { mutableStateOf(Screen.Splash) }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
@@ -36,6 +38,11 @@ class MainActivity : ComponentActivity() {
                     // We apply innerPadding inside specific screens to keep visual gradients bleeding full-bleed edge-to-edge!
                     Box(modifier = Modifier.fillMaxSize()) {
                         when (currentScreen) {
+                            Screen.Splash -> {
+                                SplashScreen(
+                                    onSplashFinished = { currentScreen = Screen.MainMenu }
+                                )
+                            }
                             Screen.MainMenu -> {
                                 HomeScreen(
                                     viewModel = viewModel,
@@ -55,3 +62,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+

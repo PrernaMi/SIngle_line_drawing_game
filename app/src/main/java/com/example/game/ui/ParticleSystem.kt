@@ -15,7 +15,8 @@ data class Particle(
     var currentRadius: Float,
     var alpha: Float,
     val decay: Float,
-    var life: Float = 1.0f
+    var life: Float = 1.0f,
+    val isStar: Boolean = false
 )
 
 class ParticleEngine {
@@ -44,6 +45,7 @@ class ParticleEngine {
             val color = particleColors.random()
             val maxRadius = 5f + Random.nextFloat() * 10f
             val decay = 0.015f + Random.nextFloat() * 0.025f
+            val isStar = Random.nextFloat() > 0.6f // some sparks in burst are stars
             
             particles.add(
                 Particle(
@@ -53,7 +55,8 @@ class ParticleEngine {
                     maxRadius = maxRadius,
                     currentRadius = maxRadius,
                     alpha = 1.0f,
-                    decay = decay
+                    decay = decay,
+                    isStar = isStar
                 )
             )
         }
@@ -68,11 +71,12 @@ class ParticleEngine {
                 start.y + (end.y - start.y) * ratio
             )
             val angle = Random.nextFloat() * 2f * Math.PI.toFloat()
-            val speed = 0.5f + Random.nextFloat() * 2.5f
+            val speed = 0.5f + Random.nextFloat() * 2.0f
             val velocity = Offset(cos(angle) * speed, sin(angle) * speed)
             val color = particleColors.random()
-            val maxRadius = 3f + Random.nextFloat() * 6f
-            val decay = 0.03f + Random.nextFloat() * 0.04f
+            val maxRadius = 3f + Random.nextFloat() * 5f
+            val decay = 0.02f + Random.nextFloat() * 0.03f
+            val isStar = Random.nextFloat() > 0.4f // 60% of sparks along the line are stars
             
             particles.add(
                 Particle(
@@ -82,7 +86,8 @@ class ParticleEngine {
                     maxRadius = maxRadius,
                     currentRadius = maxRadius,
                     alpha = 1.0f,
-                    decay = decay
+                    decay = decay,
+                    isStar = isStar
                 )
             )
         }
@@ -95,7 +100,8 @@ class ParticleEngine {
         val velocity = Offset(cos(angle) * speed, sin(angle) * speed)
         val color = particleColors.random()
         val maxRadius = 4f + Random.nextFloat() * 5f
-        val decay = 0.04f + Random.nextFloat() * 0.06f
+        val decay = 0.03f + Random.nextFloat() * 0.05f
+        val isStar = Random.nextFloat() > 0.3f // 70% of drag sparks are stars
         
         particles.add(
             Particle(
@@ -105,7 +111,8 @@ class ParticleEngine {
                 maxRadius = maxRadius,
                 currentRadius = maxRadius,
                 alpha = 1.0f,
-                decay = decay
+                decay = decay,
+                isStar = isStar
             )
         )
     }

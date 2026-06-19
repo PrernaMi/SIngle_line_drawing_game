@@ -84,18 +84,34 @@ fun GamePlayScreen(
     }
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = if (redFailFlash) {
-                        listOf(Color(0xFF530B0B), activeTheme.backgroundColor)
-                    } else {
-                        listOf(activeTheme.backgroundColor, Color(0xFF03050C))
-                    }
-                )
-            )
+        modifier = modifier.fillMaxSize()
     ) {
+        // Background Image
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.game_bg),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        
+        // Dark translucent overlay to retain readability and blend with active theme, or show flash red on failure
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = if (redFailFlash) {
+                            listOf(Color(0xFF530B0B).copy(alpha = 0.8f), Color.Black.copy(alpha = 0.9f))
+                        } else {
+                            listOf(
+                                activeTheme.backgroundColor.copy(alpha = 0.7f),
+                                Color(0xFF03050C).copy(alpha = 0.9f)
+                            )
+                        }
+                    )
+                )
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()

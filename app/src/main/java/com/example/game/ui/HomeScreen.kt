@@ -66,17 +66,30 @@ fun HomeScreen(
     )
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        activeTheme.backgroundColor,
-                        Color(0xFF03050C)
+        modifier = modifier.fillMaxSize()
+    ) {
+        // Background Image
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.game_bg),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        
+        // Dark translucent overlay to retain readability and blend with active theme
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            activeTheme.backgroundColor.copy(alpha = 0.65f),
+                            Color(0xFF03050C).copy(alpha = 0.9f)
+                        )
                     )
                 )
-            )
-    ) {
+        )
+
         // Main Screen Scaffold (Layout Grid)
         Column(
             modifier = Modifier
