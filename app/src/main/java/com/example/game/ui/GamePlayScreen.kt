@@ -84,33 +84,10 @@ fun GamePlayScreen(
     }
 
     Box(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black)
     ) {
-        // Background Image
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.game_bg),
-            contentDescription = null,
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        
-        // Dark translucent overlay to retain readability and blend with active theme, or show flash red on failure
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = if (redFailFlash) {
-                            listOf(Color(0xFF530B0B).copy(alpha = 0.8f), Color.Black.copy(alpha = 0.9f))
-                        } else {
-                            listOf(
-                                activeTheme.backgroundColor.copy(alpha = 0.7f),
-                                Color(0xFF03050C).copy(alpha = 0.9f)
-                            )
-                        }
-                    )
-                )
-        )
 
         Column(
             modifier = Modifier
@@ -234,19 +211,6 @@ fun GamePlayScreen(
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                // Immersive atmospheric blurred background glow aura
-                Box(
-                    modifier = Modifier
-                        .size(240.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    activeTheme.primaryColor.copy(alpha = 0.15f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
 
                 GameDrawingCanvas(
                     level = activeLevel,
@@ -258,7 +222,6 @@ fun GamePlayScreen(
                         viewModel.completeLevel()
                     },
                     onFail = {
-                        redFailFlash = true
                         viewModel.onDrawFail()
                     },
                     onTick = {

@@ -79,44 +79,6 @@ fun GameDrawingCanvas(
         }
     }
 
-    // Periodic spark spawning along the active line and visited lines
-    LaunchedEffect(isDrawing, visitedEdges.size, currentNodeIdx, fingerPos, theme) {
-        if (isDrawing) {
-            var lastSparkTime = 0L
-            while (isActive) {
-                val now = System.currentTimeMillis()
-                if (now - lastSparkTime > 60L) {
-                    lastSparkTime = now
-                    val sizeX = canvasSize.width.toFloat()
-                    val sizeY = canvasSize.height.toFloat()
-                    if (sizeX > 0f && sizeY > 0f) {
-                        val minDim = minOf(sizeX, sizeY)
-                        val padX = (sizeX - minDim) / 2f
-                        val padY = (sizeY - minDim) / 2f
-
-                        // 1. Sparkles along visited/drawn edges
-                        for (edge in visitedEdges) {
-                            val uP = level.points[edge.u]
-                            val vP = level.points[edge.v]
-                            val start = Offset(padX + uP.x * minDim, padY + uP.y * minDim)
-                            val end = Offset(padX + vP.x * minDim, padY + vP.y * minDim)
-                            particleEngine.spawnSparkLine(start, end, theme.particleColors, density = 1)
-                        }
-
-                        // 2. Sparkles along the current active tracing line to user's finger
-                        val currId = currentNodeIdx
-                        val currentTouch = fingerPos
-                        if (currId != null && currentTouch != null) {
-                            val pNode = level.points[currId]
-                            val nodePos = Offset(padX + pNode.x * minDim, padY + pNode.y * minDim)
-                            particleEngine.spawnSparkLine(nodePos, currentTouch, theme.particleColors, density = 2)
-                        }
-                    }
-                }
-                withFrameMillis { }
-            }
-        }
-    }
 
     // Reset loop if complete
     LaunchedEffect(isComplete) {
@@ -317,45 +279,45 @@ fun GameDrawingCanvas(
                 val start = Offset(padX + uP.x * minDim, padY + uP.y * minDim)
                 val end = Offset(padX + vP.x * minDim, padY + vP.y * minDim)
 
-                // Background glow outline
-                drawStrokeNeonGlow(
+                // Flat background outline matching the image color and boldness
+                drawLine(
+                    color = Color(0xFF3F4A5F),
                     start = start,
                     end = end,
-                    color = theme.primaryColor.copy(alpha = 0.12f),
-                    innerColor = theme.primaryColor.copy(alpha = 0.05f),
-                    width = 4f * density
+                    strokeWidth = 10f * density,
+                    cap = StrokeCap.Round
                 )
             }
 
-            // 2. Draw Visited Active Segments (Gleaming neon tubes)
+            // 2. Draw Visited Active Segments (Flat clean styling matching the pattern thickness)
             for (edge in visitedEdges) {
                 val uP = level.points[edge.u]
                 val vP = level.points[edge.v]
                 val start = Offset(padX + uP.x * minDim, padY + uP.y * minDim)
                 val end = Offset(padX + vP.x * minDim, padY + vP.y * minDim)
 
-                drawStrokeNeonGlow(
+                drawLine(
+                    color = theme.primaryColor,
                     start = start,
                     end = end,
-                    color = theme.primaryColor,
-                    innerColor = Color.White,
-                    width = 6f * density
+                    strokeWidth = 10f * density,
+                    cap = StrokeCap.Round
                 )
             }
 
-            // 3. Draw Neon Path Tracing to Finger
+            // 3. Draw Path Tracing to Finger (Flat styling matching thickness)
             val currId = currentNodeIdx
             val currentTouch = fingerPos
             if (isDrawing && currId != null && currentTouch != null) {
                 val pNode = level.points[currId]
                 val nodePos = Offset(padX + pNode.x * minDim, padY + pNode.y * minDim)
 
-                drawStrokeNeonGlow(
+                drawLine(
+                    color = theme.secondaryColor,
                     start = nodePos,
                     end = currentTouch,
-                    color = theme.secondaryColor,
-                    innerColor = Color.White,
-                    width = 5f * density
+                    strokeWidth = 10f * density,
+                    cap = StrokeCap.Round
                 )
             }
 
@@ -416,26 +378,7 @@ fun GameDrawingCanvas(
 
 
 
-            // 6. Draw Active Particle Embers
-            for (p in particleEngine.particles) {
-                if (p.isStar) {
-                    val starPath = Path().apply {
-                        moveTo(p.position.x, p.position.y - p.currentRadius)
-                        quadraticTo(p.position.x, p.position.y, p.position.x + p.currentRadius, p.position.y)
-                        quadraticTo(p.position.x, p.position.y, p.position.x, p.position.y + p.currentRadius)
-                        quadraticTo(p.position.x, p.position.y, p.position.x - p.currentRadius, p.position.y)
-                        quadraticTo(p.position.x, p.position.y, p.position.x, p.position.y - p.currentRadius)
-                        close()
-                    }
-                    drawPath(starPath, color = p.color.copy(alpha = p.alpha))
-                } else {
-                    drawCircle(
-                        color = p.color.copy(alpha = p.alpha),
-                        radius = p.currentRadius,
-                        center = p.position
-                    )
-                }
-            }
+
         }
     }
 }
