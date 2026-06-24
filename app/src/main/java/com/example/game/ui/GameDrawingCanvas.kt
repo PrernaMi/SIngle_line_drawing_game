@@ -163,79 +163,77 @@ fun GameDrawingCanvas(
                                         val currentP = level.points[currIdx]
                                         val currentPos = Offset(padX + currentP.x * minDim, padY + currentP.y * minDim)
 
-                                        var nearestNeighborIdx = -1
-                                        var closestDistToNeighbor = Float.MAX_VALUE
+                                         var nearestNeighborIdx = -1
+                                         var closestDistToNeighbor = Float.MAX_VALUE
+                                         var minSegmentDist = Float.MAX_VALUE
 
-                                        // Find which unvisited connected node the finger is closest to
-                                        for (edge in level.edges) {
-                                            if (edge.u == currIdx || edge.v == currIdx) {
-                                                // Check if already visited
-                                                val wasVisited = visitedEdges.any { it.connects(edge.u, edge.v) }
-                                                if (!wasVisited) {
-                                                    val neighborIdx = if (edge.u == currIdx) edge.v else edge.u
-                                                    val neighborP = level.points[neighborIdx]
-                                                    val neighborPos = Offset(padX + neighborP.x * minDim, padY + neighborP.y * minDim)
-                                                    
-                                                    val dx = position.x - neighborPos.x
-                                                    val dy = position.y - neighborPos.y
-                                                    val dist = sqrt(dx * dx + dy * dy)
-                                                    if (dist < closestDistToNeighbor) {
-                                                        closestDistToNeighbor = dist
-                                                        nearestNeighborIdx = neighborIdx
-                                                    }
-                                                }
-                                            }
-                                        }
+                                         // Find which unvisited connected node's segment the finger is closest to
+                                         for (edge in level.edges) {
+                                             if (edge.u == currIdx || edge.v == currIdx) {
+                                                 // Check if already visited
+                                                 val wasVisited = visitedEdges.any { it.connects(edge.u, edge.v) }
+                                                 if (!wasVisited) {
+                                                     val neighborIdx = if (edge.u == currIdx) edge.v else edge.u
+                                                     val neighborP = level.points[neighborIdx]
+                                                     val neighborPos = Offset(padX + neighborP.x * minDim, padY + neighborP.y * minDim)
+                                                     
+                                                     val segmentDist = getDistanceToSegment(position, currentPos, neighborPos)
+                                                     if (segmentDist < minSegmentDist) {
+                                                         minSegmentDist = segmentDist
+                                                         nearestNeighborIdx = neighborIdx
+                                                         
+                                                         val dx = position.x - neighborPos.x
+                                                         val dy = position.y - neighborPos.y
+                                                         closestDistToNeighbor = sqrt(dx * dx + dy * dy)
+                                                     }
+                                                 }
+                                             }
+                                         }
 
-                                        if (nearestNeighborIdx != -1) {
-                                            targetNodeIdx = nearestNeighborIdx
-                                            
-                                            // Distance to target
-                                            if (closestDistToNeighbor <= snapThresholdPx) {
-                                                // SNAP to target!
-                                                val edgeToAdd = Edge(currIdx, nearestNeighborIdx)
-                                                visitedEdges.add(edgeToAdd)
-                                                
-                                                val targetP = level.points[nearestNeighborIdx]
-                                                val targetPos = Offset(padX + targetP.x * minDim, padY + targetP.y * minDim)
-                                                
-                                                particleEngine.spawnBurst(targetPos, theme.particleColors, 12)
-                                                particleEngine.spawnSparkLine(currentPos, targetPos, theme.particleColors, 4)
-                                                
-                                                currentNodeIdx = nearestNeighborIdx
-                                                targetNodeIdx = null
-                                                onTick()
+                                         if (nearestNeighborIdx != -1) {
+                                             targetNodeIdx = nearestNeighborIdx
+                                             
+                                             // Distance to target
+                                             if (closestDistToNeighbor <= snapThresholdPx) {
+                                                 // SNAP to target!
+                                                 val edgeToAdd = Edge(currIdx, nearestNeighborIdx)
+                                                 visitedEdges.add(edgeToAdd)
+                                                 
+                                                 val targetP = level.points[nearestNeighborIdx]
+                                                 val targetPos = Offset(padX + targetP.x * minDim, padY + targetP.y * minDim)
+                                                 
+                                                 particleEngine.spawnBurst(targetPos, theme.particleColors, 12)
+                                                 particleEngine.spawnSparkLine(currentPos, targetPos, theme.particleColors, 4)
+                                                 
+                                                 currentNodeIdx = nearestNeighborIdx
+                                                 targetNodeIdx = null
+                                                 onTick()
 
-                                                // Level Solved checks
-                                                if (visitedEdges.size == level.edges.size) {
-                                                    isDrawing = false
-                                                    fingerPos = null
-                                                    currentNodeIdx = null
-                                                    onSuccess()
-                                                }
-                                            } else {
-                                                // Tracing. Check deviation!
-                                                val neighborP = level.points[nearestNeighborIdx]
-                                                val neighborPos = Offset(padX + neighborP.x * minDim, padY + neighborP.y * minDim)
-                                                
-                                                // Perpendicular distance from finger to currentPos - neighborPos segment
-                                                val distToSegment = getDistanceToSegment(position, currentPos, neighborPos)
-                                                if (distToSegment > maxDeviationThresholdPx) {
-                                                    // Left allowed path area
-                                                    isDrawing = false
-                                                    currentNodeIdx = null
-                                                    targetNodeIdx = null
-                                                    visitedEdges.clear()
-                                                    fingerPos = null
-                                                    onFail()
-                                                } else {
-                                                    // Spawn tiny aesthetic tracing sparks
-                                                    if (Math.random() > 0.85) {
-                                                        particleEngine.spawnDragSpark(position, theme.particleColors)
-                                                    }
-                                                }
-                                            }
-                                        } else {
+                                                 // Level Solved checks
+                                                 if (visitedEdges.size == level.edges.size) {
+                                                     isDrawing = false
+                                                     fingerPos = null
+                                                     currentNodeIdx = null
+                                                     onSuccess()
+                                                 }
+                                             } else {
+                                                 // Tracing. Check deviation!
+                                                 if (minSegmentDist > maxDeviationThresholdPx) {
+                                                     // Left allowed path area
+                                                     isDrawing = false
+                                                     currentNodeIdx = null
+                                                     targetNodeIdx = null
+                                                     visitedEdges.clear()
+                                                     fingerPos = null
+                                                     onFail()
+                                                 } else {
+                                                     // Spawn tiny aesthetic tracing sparks
+                                                     if (Math.random() > 0.85) {
+                                                         particleEngine.spawnDragSpark(position, theme.particleColors)
+                                                     }
+                                                 }
+                                             }
+                                         } else {
                                             // No valid unvisited connected nodes
                                             val distToCurrent = sqrt((position.x - currentPos.x) * (position.x - currentPos.x) + (position.y - currentPos.y) * (position.y - currentPos.y))
                                             if (distToCurrent > snapThresholdPx * 1.5f) {
@@ -304,18 +302,26 @@ fun GameDrawingCanvas(
                     cap = StrokeCap.Round
                 )
             }
-
             // 3. Draw Path Tracing to Finger (Flat styling matching thickness)
             val currId = currentNodeIdx
+            val targetId = targetNodeIdx
             val currentTouch = fingerPos
             if (isDrawing && currId != null && currentTouch != null) {
                 val pNode = level.points[currId]
                 val nodePos = Offset(padX + pNode.x * minDim, padY + pNode.y * minDim)
 
+                val drawEnd = if (targetId != null) {
+                    val tNode = level.points[targetId]
+                    val targetPos = Offset(padX + tNode.x * minDim, padY + tNode.y * minDim)
+                    getProjectionOnSegment(currentTouch, nodePos, targetPos)
+                } else {
+                    currentTouch
+                }
+
                 drawLine(
                     color = theme.secondaryColor,
                     start = nodePos,
-                    end = currentTouch,
+                    end = drawEnd,
                     strokeWidth = 10f * density,
                     cap = StrokeCap.Round
                 )
@@ -433,3 +439,18 @@ private fun getDistanceToSegment(p: Offset, s1: Offset, s2: Offset): Float {
     val dy = p.y - projectionY
     return sqrt(dx * dx + dy * dy)
 }
+
+// Get the projection point of a finger position on a line segment
+private fun getProjectionOnSegment(p: Offset, s1: Offset, s2: Offset): Offset {
+    val l2 = (s1.x - s2.x) * (s1.x - s2.x) + (s1.y - s2.y) * (s1.y - s2.y)
+    if (l2 == 0f) return s1
+    
+    val t = ((p.x - s1.x) * (s2.x - s1.x) + (p.y - s1.y) * (s2.y - s1.y)) / l2
+    val tClamped = t.coerceIn(0f, 1f)
+    
+    return Offset(
+        s1.x + tClamped * (s2.x - s1.x),
+        s1.y + tClamped * (s2.y - s1.y)
+    )
+}
+
