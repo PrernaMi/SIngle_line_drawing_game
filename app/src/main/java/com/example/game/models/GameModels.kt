@@ -24,5 +24,9 @@ data class Level(
     val edges: List<Edge>,
     val coinReward: Int,
     val hintStartNode: Int,
-    val hintPath: List<Int> // Eulerian path sequence of vertex ids
+    val hintPath: List<Int>, // Eulerian path sequence of vertex ids
+    // Points with index < this were real shape corners before edge subdivision;
+    // points at or beyond this index are filler points inserted along an edge
+    // so the player can grab/trace the line anywhere, not just at corners.
+    val originalPointCount: Int = points.size
 )

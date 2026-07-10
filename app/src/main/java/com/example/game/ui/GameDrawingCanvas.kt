@@ -43,7 +43,6 @@ fun GameDrawingCanvas(
     val nodeRadiusPx = 14f * density
     val activeNodeRadiusPx = 18f * density
     val snapThresholdPx = 36f * density
-    val startThresholdPx = 48f * density
     val maxDeviationThresholdPx = 80f * density
 
     // Active Drawing States
@@ -127,14 +126,15 @@ fun GameDrawingCanvas(
                                         val dx = position.x - nodeX
                                         val dy = position.y - nodeY
                                         val dist = sqrt(dx * dx + dy * dy)
-                                        if (dist < dist) { /* ignore safety check */ }
                                         if (dist < minDist) {
                                             minDist = dist
                                             nearestIdx = i
                                         }
                                     }
 
-                                    if (nearestIdx != -1 && minDist <= startThresholdPx) {
+                                    if (nearestIdx != -1) {
+                                        // Snap to nearest point on the shape regardless of touch
+                                        // distance, so the line can be grabbed from anywhere.
                                         currentNodeIdx = nearestIdx
                                         onTick()
                                         // Spawn spark
@@ -142,7 +142,7 @@ fun GameDrawingCanvas(
                                         val startPos = Offset(padX + nodeP.x * minDim, padY + nodeP.y * minDim)
                                         particleEngine.spawnBurst(startPos, theme.particleColors, 8)
                                     } else {
-                                        // Touched blank space. Drawing fails instantly.
+                                        // No vertices on this level at all.
                                         isDrawing = false
                                         currentNodeIdx = null
                                         fingerPos = null
@@ -198,16 +198,23 @@ fun GameDrawingCanvas(
                                                  // SNAP to target!
                                                  val edgeToAdd = Edge(currIdx, nearestNeighborIdx)
                                                  visitedEdges.add(edgeToAdd)
-                                                 
+
                                                  val targetP = level.points[nearestNeighborIdx]
                                                  val targetPos = Offset(padX + targetP.x * minDim, padY + targetP.y * minDim)
-                                                 
-                                                 particleEngine.spawnBurst(targetPos, theme.particleColors, 12)
-                                                 particleEngine.spawnSparkLine(currentPos, targetPos, theme.particleColors, 4)
-                                                 
+
+                                                 // Only fire the full tick sound/particle burst when a real
+                                                 // shape corner is reached, not every subdivided filler point
+                                                 // along the way (that used to spam audio/particles and made
+                                                 // the drag feel janky).
+                                                 val isRealVertex = nearestNeighborIdx < level.originalPointCount
+                                                 if (isRealVertex) {
+                                                     particleEngine.spawnBurst(targetPos, theme.particleColors, 12)
+                                                     particleEngine.spawnSparkLine(currentPos, targetPos, theme.particleColors, 4)
+                                                     onTick()
+                                                 }
+
                                                  currentNodeIdx = nearestNeighborIdx
                                                  targetNodeIdx = null
-                                                 onTick()
 
                                                  // Level Solved checks
                                                  if (visitedEdges.size == level.edges.size) {
@@ -287,22 +294,23 @@ fun GameDrawingCanvas(
                 )
             }
 
-            // 2. Draw Visited Active Segments (Flat clean styling matching the pattern thickness)
+            // 2. Draw Visited Active Segments (Neon Glow Effect)
             for (edge in visitedEdges) {
                 val uP = level.points[edge.u]
                 val vP = level.points[edge.v]
                 val start = Offset(padX + uP.x * minDim, padY + uP.y * minDim)
                 val end = Offset(padX + vP.x * minDim, padY + vP.y * minDim)
 
-                drawLine(
-                    color = theme.primaryColor,
+                drawStrokeNeonGlow(
                     start = start,
                     end = end,
-                    strokeWidth = 10f * density,
-                    cap = StrokeCap.Round
+                    color = theme.primaryColor,
+                    innerColor = Color.White,
+                    width = 10f * density
                 )
             }
-            // 3. Draw Path Tracing to Finger (Flat styling matching thickness)
+
+            // 3. Draw Path Tracing to Finger (Strictly on-path, Neon Glow Effect, with Cursor Circle)
             val currId = currentNodeIdx
             val targetId = targetNodeIdx
             val currentTouch = fingerPos
@@ -315,15 +323,49 @@ fun GameDrawingCanvas(
                     val targetPos = Offset(padX + tNode.x * minDim, padY + tNode.y * minDim)
                     getProjectionOnSegment(currentTouch, nodePos, targetPos)
                 } else {
-                    currentTouch
+                    nodePos // strictly stay at currentNodeIdx if targetId is null
                 }
 
-                drawLine(
-                    color = theme.secondaryColor,
-                    start = nodePos,
-                    end = drawEnd,
-                    strokeWidth = 10f * density,
-                    cap = StrokeCap.Round
+                if (drawEnd != nodePos) {
+                    drawStrokeNeonGlow(
+                        start = nodePos,
+                        end = drawEnd,
+                        color = theme.secondaryColor,
+                        innerColor = Color.White,
+                        width = 10f * density
+                    )
+                }
+
+                // Draw drawing cursor at the tip
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.8f),
+                    radius = 8f * density,
+                    center = drawEnd
+                )
+                drawCircle(
+                    color = theme.secondaryColor.copy(alpha = 0.3f),
+                    radius = 16f * density,
+                    center = drawEnd
+                )
+            }
+
+            // Draw Vertex Nodes
+            for (i in 0 until level.originalPointCount) {
+                val p = level.points[i]
+                val center = Offset(padX + p.x * minDim, padY + p.y * minDim)
+                val isVisited = visitedEdges.any { it.u == i || it.v == i } || currentNodeIdx == i
+                val nodeColor = if (isVisited) theme.primaryColor else Color(0xFF3F4A5F)
+                val innerColor = if (isVisited) Color.White else Color(0xFF1E2638)
+
+                drawCircle(
+                    color = nodeColor,
+                    radius = 8f * density,
+                    center = center
+                )
+                drawCircle(
+                    color = innerColor,
+                    radius = 3.5f * density,
+                    center = center
                 )
             }
 

@@ -4,8 +4,41 @@ import com.example.game.models.Point
 import com.example.game.models.Edge
 import com.example.game.models.Level
 import com.example.game.models.DifficultyGroup
+import kotlin.math.max
+import kotlin.math.round
+import kotlin.math.sqrt
 
 object LevelGenerator {
+
+    // Splits every edge into short collinear sub-segments so the player can grab the
+    // line anywhere along its length (including where two edges visually cross, since
+    // those crossings share no real vertex) instead of only at corner vertices.
+    // Subdividing only adds degree-2 vertices, so Eulerian-path existence is unaffected.
+    private const val MAX_SEGMENT_LEN = 0.05f
+
+    private fun subdivideGraph(points: List<Point>, edges: List<Edge>): Pair<List<Point>, List<Edge>> {
+        val newPoints = points.toMutableList()
+        val newEdges = mutableListOf<Edge>()
+        for (edge in edges) {
+            val a = points[edge.u]
+            val b = points[edge.v]
+            val dx = b.x - a.x
+            val dy = b.y - a.y
+            val len = sqrt(dx * dx + dy * dy)
+            val segments = max(1, round(len / MAX_SEGMENT_LEN).toInt())
+
+            var prevIdx = edge.u
+            for (i in 1 until segments) {
+                val t = i.toFloat() / segments
+                newPoints.add(Point(a.x + dx * t, a.y + dy * t))
+                val newIdx = newPoints.size - 1
+                newEdges.add(Edge(prevIdx, newIdx))
+                prevIdx = newIdx
+            }
+            newEdges.add(Edge(prevIdx, edge.v))
+        }
+        return Pair(newPoints, newEdges)
+    }
 
     // Classic Hierholzer's Algorithm to find an Eulerian Path in an undirected graph
     fun getEulerPath(numVertices: Int, edges: List<Edge>): List<Int>? {
@@ -89,8 +122,8 @@ object LevelGenerator {
             }
 
             val result = makeLevelGraph(id, difficultyGroup)
-            val points = result.first
-            val edges = result.second
+            val originalPointCount = result.first.size
+            val (points, edges) = subdivideGraph(result.first, result.second)
             val name = result.third
 
             // Find solution
@@ -118,7 +151,8 @@ object LevelGenerator {
                     edges = edges,
                     coinReward = coinReward,
                     hintStartNode = hintStart,
-                    hintPath = hintProgress
+                    hintPath = hintProgress,
+                    originalPointCount = originalPointCount
                 )
             )
         }
